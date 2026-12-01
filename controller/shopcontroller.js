@@ -1,29 +1,17 @@
 //controller to estabalish database connection and send data to and from the database
 const database = require("../database/supabaseClient")
-const model = require("../model/shopModel")
+const model = require("../model/shopmodel")
 
-//controller to add new shop data to the database
-async function addNewShop(req, res) {
-  //try catch error handler
+//function to get shops category from the database
+async function shopCategories(req, res) {
   try {
-    //get the owners id to be passed
-    const owner_id = req.owner.id
-    //get the infromation to be passed from the forms
-    const { name, category, description, location, phone } = req.body
-    //put it together and then compile it to the shopData
-    const shopData = {
-      owner_id,
-      name,
-      category,
-      description,
-      location,
-      phone,
-    }
-    //send data to the database to be processed.
-    const shop = await model.addnewshop(shopData)
+    const categories = await model.shopCategories()
+    return res.json(categories)
   } catch (error) {
-    //return error in a more secure way not console log
-    throw new Error(`Failed to retrieve shop information: ${error.message}`)
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve shop categories",
+    })
   }
 }
 
@@ -44,6 +32,84 @@ async function getShopByOwnerID(req, res) {
     res.status(500).json({
       success: false,
       message: "Failed to retrieve shop informations",
+    })
+  }
+}
+
+//controller to add new shop data to the database
+async function addNewShop(req, res) {
+  //try catch error handler
+  try {
+    //get the owners id to be passed
+    const owner_id = req.owner.id
+    //get the infromation to be passed from the forms
+    const { name, category_id, description, location, phone } = req.body
+    //put it together and then compile it to the shopData
+    const shopData = {
+      owner_id,
+      name,
+      category_id,
+      description,
+      location,
+      phone,
+    }
+    //send data to the database to be processed.
+    const shop = await model.addnewshop(shopData)
+    //return the newly created shop data in a json format
+    res.status(201).json(shop)
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message:
+        process.env.NODE_ENV === "production"
+          ? "Failed to add new shop"
+          : error.message,
+      message: "Failed to add new shop",
+    })
+  }
+}
+
+//Update an owned shop. The owner ID always comes from the authenticated session.
+async function updateShop(req, res) {
+  try {
+    const ownerID = req.owner.id
+    const { id } = req.params
+    const editableFields = [
+      "name",
+      "category_id",
+      "description",
+      "location",
+      "phone",
+    ]
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body
+        : {}
+    const shopData = Object.fromEntries(
+      editableFields
+        .filter((field) => Object.hasOwn(body, field))
+        .map((field) => [field, body[field]]),
+    )
+
+    if (Object.keys(shopData).length === 0) {
+      return res.status(400).json({
+        error: "Provide at least one shop field to update",
+      })
+    }
+
+    const updated = await model.updateShop(id, ownerID, shopData)
+    if (!updated) {
+      return res
+        .status(404)
+        .json({ error: "Shop not found or not owned by you" })
+    }
+
+    return res.status(200).json(updated)
+  } catch (error) {
+    console.error("Failed to update shop:", error)
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update shop",
     })
   }
 }
@@ -75,5 +141,7 @@ async function deleteShop(req, res) {
 module.exports = {
   getShopByOwnerID,
   deleteShop,
+  updateShop,
   addNewShop,
+  shopCategories,
 }

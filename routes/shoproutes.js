@@ -10,18 +10,36 @@ const controller = require("../controller/shopController")
 const authenticate = require("../utils/middleware")
 const validationRules = require("../utils/shopvalidation")
 
-//get shop by id
+//shop categories get the shop categories from the category table
+router.get("/categories", controller.shopCategories)
+
+//get shop based on the user that is logged in and the user id as a shop owner
 router.get("/getshop", controller.getShopByOwnerID)
 
-// //post to add new shope data to the system
-// router.post(
-//   "/newshop",
-//   validationRules.createShops(),
-//   validationRules.validate,
-//   controller.addNewShop,
-// )
+//post to add new shope data to the system
+router.post(
+  "/newshop",
+  validationRules.createShops(),
+  validationRules.validate,
+  error.handleError(controller.addNewShop),
+)
 
-router.delete("/deleteshop", controller.deleteShop)
+// Update or delete a shop only when it belongs to the authenticated owner.
+router.put(
+  "/:id",
+  validationRules.shopId(),
+  validationRules.updateShop(),
+  validationRules.validate,
+  error.handleError(controller.updateShop),
+)
+
+//delete shops based on the shop id
+router.delete(
+  "/:id",
+  validationRules.shopId(),
+  validationRules.validate,
+  error.handleError(controller.deleteShop),
+)
 
 //export the router module to the index.js
 module.exports = router

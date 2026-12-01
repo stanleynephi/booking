@@ -14,17 +14,16 @@ function slugify(name) {
 }
 
 //create a unique slug that does not exist in the database..
-async function uniqueSlug(baseSlug) {
+async function uniqueSlug(baseSlug, excludeShopID) {
   let slug = baseSlug
   let counter = 1
 
   //make a databae query to get the shops that has the same name as the slug..
   while (true) {
-    const { data } = await supabase
-      .from("shops")
-      .select("id")
-      .eq("slug", slug)
-      .maybeSingle()
+    let query = supabase.from("shops").select("id").eq("slug", slug)
+    if (excludeShopID) query = query.neq("id", excludeShopID)
+    const { data, error } = await query.maybeSingle()
+    if (error) throw error
 
     //error handler to check if there are such slugs in the data...
     if (!data) return slug
@@ -36,6 +35,26 @@ async function uniqueSlug(baseSlug) {
 //read data from the shop database
 shopmodel.shopinformation = async function () {
   const { data, error } = await supabase.from("shops").select("*")
+
+  console.log("Supabase data:", data)
+  console.log("Supabase error:", error)
+
+  if (error) {
+    console.error("Supabase error:", error.message)
+    throw error
+  }
+
+  if (!data || data.length === 0) {
+    console.log("No data returned")
+    return []
+  }
+
+  return data
+}
+
+//read shop categories from the database
+shopmodel.shopCategories = async function () {
+  const { data, error } = await supabase.from("categories").select("*")
 
   console.log("Supabase data:", data)
   console.log("Supabase error:", error)
@@ -84,7 +103,8 @@ shopmodel.shopinformationID = async function (id) {
 shopmodel.addnewshop = async function (shopData) {
   try {
     //get the needed data and pass it to the database for it to be saved
-    const { owner_id, name, category, description, location, phone } = shopData
+    const { owner_id, name, category_id, description, location, phone } =
+      shopData
     //create the slug based on the name given
     const baseSlug = slugify(name)
     const slug = await uniqueSlug(baseSlug)
@@ -92,7 +112,7 @@ shopmodel.addnewshop = async function (shopData) {
     const { data, error } = await supabase
       .from("shops")
       .insert([
-        { owner_id, slug, name, category, description, location, phone },
+        { owner_id, slug, name, category_id, description, location, phone },
       ])
       .select()
 
@@ -112,7 +132,6 @@ shopmodel.getshopbyOwner_ID = async function (ownerID) {
       .from("shops")
       .select("*")
       .eq("owner_id", ownerID)
-      .single()
 
     //error handler
     if (error) {
@@ -120,11 +139,7 @@ shopmodel.getshopbyOwner_ID = async function (ownerID) {
       throw new Error(`Failed to retrieve shop information: ${error.message}`)
     }
 
-    if (!data || data.length === 0) {
-      return []
-    }
-
-    return data
+    return data || []
   } catch (error) {
     throw error
   }
@@ -153,6 +168,27 @@ shopmodel.deleteShop = async function (id, ownerID) {
   } catch (error) {
     throw error
   }
+}
+
+//Update shop data only when both the shop and owner IDs match.
+shopmodel.updateShop = async function (id, ownerID, shopData) {
+  const updateData = { ...shopData }
+
+  if (Object.hasOwn(updateData, "name")) {
+    const baseSlug = slugify(updateData.name)
+    updateData.slug = await uniqueSlug(baseSlug, id)
+  }
+
+  const { data, error } = await supabase
+    .from("shops")
+    .update(updateData)
+    .eq("id", id)
+    .eq("owner_id", ownerID)
+    .select()
+    .maybeSingle()
+
+  if (error) throw error
+  return data || null
 }
 
 //module export

@@ -1,23 +1,35 @@
 const supabase = require("../database/supabaseClient")
 
-async function requireAuth(req, res, next) {
-  const token = req.cookies["sb-access-token"]
+function setPostLoginRedirect(req, res) {
+  const currentURL = req.originalUrl
+  const redirectURL = /^\/shops\/getshops?(?:[/?#]|$)/.test(currentURL)
+    ? "/shops"
+    : currentURL
 
-  //cookie to store the url
-  res.cookie("post-login-redirect", currentURL, {
-    //set up the cookie parameter
+  res.cookie("post-login-redirect", redirectURL, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 5 * 60 * 1000,
     path: "/",
   })
+}
 
-  //re-route to the login route if there is no token
-  if (!token) return res.redirect("/auth/google")
+async function requireAuth(req, res, next) {
+  const token = req.cookies["sb-access-token"]
+
+  //re-route to the home route if there is no token
+  //later change the return data into  json so that the frontend can use the data being passed.
+  if (!token) {
+    setPostLoginRedirect(req, res)
+    return res.status(402).json({
+      error: "No session cookie found",
+    })
+  }
 
   const { data, error } = await supabase.auth.getUser(token)
   if (error || !data.user) {
+    setPostLoginRedirect(req, res)
     return res.status(401).json({ error: "Invalid or expired session" })
   }
 

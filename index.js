@@ -10,6 +10,7 @@ const authenticate = require("./utils/middleware")
 
 //import the router and then test it
 const routes = require("./routes/shoproutes")
+const serviceRoutes = require("./routes/serviceRoutes")
 const loginroutes = require("./routes/authRoutes")
 const ownerroutes = require("./routes/ownerRoutes")
 
@@ -28,8 +29,8 @@ app.get("/", async (req, res) => {
 
 //start the first application routes to the shops
 app.use("/auth/", loginroutes)
-app.use("/shops", authenticate.requireAuth, routes)
-app.use("/owner", authenticate.requireAuth, ownerroutes)
+app.use("/shops", authenticate.requireAuth, routes, serviceRoutes)
+app.use("/owner", ownerroutes)
 
 app.listen(port, () => {
   console.log(`Application is running on Port, ${port}`)

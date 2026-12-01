@@ -1,5 +1,5 @@
 //require express validator and set up validation rules for the shop
-const { body, validationResult } = require("express-validator")
+const { body, param, validationResult } = require("express-validator")
 const shopValidation = {}
 
 // Rules for POST /api/shops (creating a new shop)
@@ -12,7 +12,7 @@ shopValidation.createShops = () => {
       .isLength({ min: 2, max: 100 })
       .withMessage("name must be between 2 and 100 characters"),
 
-    body("category").notEmpty().withMessage("category is required"),
+    body("category_id").notEmpty().withMessage("category_id is required"),
     // .isIn(VALID_CATEGORIES),
     // .withMessage(`category must be one of: ${VALID_CATEGORIES.join(", ")}`),
 
@@ -38,25 +38,34 @@ shopValidation.createShops = () => {
   ]
 }
 
+shopValidation.createService = () => [
+  body("name")
+    .trim()
+    .notEmpty()
+    .withMessage("service name is required")
+    .isLength({ max: 100 })
+    .withMessage("service name must be 100 characters or fewer"),
+  body("duration_minutes")
+    .isInt({ min: 1 })
+    .withMessage("duration must be a positive number of minutes"),
+  body("price")
+    .isFloat({ min: 0 })
+    .withMessage("price must be zero or greater"),
+]
+
 //update shop information
 shopValidation.updateShop = () => {
   return [
-    body("slug")
-      .optional()
-      .trim()
-      .matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)
-      .withMessage("slug must be lowercase letters, numbers, and hyphens only"),
-
     body("name")
       .optional()
       .trim()
       .isLength({ min: 2, max: 100 })
       .withMessage("name must be between 2 and 100 characters"),
 
-    body("category")
+    body("category_id")
       .optional()
-      .isIn(VALID_CATEGORIES)
-      .withMessage(`category must be one of: ${VALID_CATEGORIES.join(", ")}`),
+      .isUUID()
+      .withMessage("category_id must be a valid UUID"),
 
     body("description")
       .optional({ nullable: true })
@@ -80,6 +89,10 @@ shopValidation.updateShop = () => {
   ]
 }
 
+shopValidation.shopId = () => [
+  param("id").isUUID().withMessage("shop id must be a valid UUID"),
+]
+
 // Shared middleware — checks validation results and stops the request if any failed
 function validate(req, res, next) {
   const errors = validationResult(req)
@@ -89,5 +102,5 @@ function validate(req, res, next) {
   next()
 }
 
-//export the validation functions
-module.exports = shopValidation
+//export the validation functions and the shared validate middleware
+module.exports = { ...shopValidation, validate }

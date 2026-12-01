@@ -13,64 +13,57 @@ clientmodel.userinformation = async function (id) {
       .select("*")
       .eq("id", id)
 
-    if (error) {
-      //throw or return error if there are any errors hit
-      throw new Error(`Failed to retrieve user infromation:${error.message}`)
-    }
+    if (error)
+      throw new Error(
+        `Failed to retrieve user data from the database: ${error.message}`,
+      )
 
     //if there are no data or information return nothing
     if (!data || data.length === 0) {
       return []
     }
-
     return data
   } catch (error) {
-    throw error
+    throw new Error(error)
   }
 }
 
-//delete the owners account and the shops details
-clientmodel.deleteclient = async function (id) {
-  //console log the client id
-  console.log("=======client delete route hit======")
-  console.log("this is the id for the client", id)
-  //delete all shops in the database where the id is equal to the user id provided
-  const { data, error: dbError } = await supabase
+//insert new user to the database model function
+clientmodel.newUser = async function ({ id, email, name }) {
+  const { data, error } = await supabase
     .from("shop_owners")
-    .delete()
-    .eq("id", id)
+    .insert({ id, email, name })
+    .select()
+    .single()
 
-  if (dbError) throw dbError
+  if (error) throw new Error(`Failed to create shop owner: ${error.message}`)
+  return data
+}
+
+//delete users from database function
+clientmodel.deleteclient = async function (id) {
+  //delete all shops in the database where the id is equal to the user id provided
+  const { error } = await supabase.from("shop_owners").delete().eq("id", id)
+
+  if (error)
+    throw new Error(
+      `Failed to delete user data from the database: ${error.message}`,
+    )
 
   return true
 }
 
-//delete the user authentication from the supabase authentication process
+//delete user oauth data from the database
 clientmodel.authdeletion = async function (id) {
-  //console log the id pass into this function
-  console.log("=======auth user deletion hit=======")
-  console.log("this is the id provided", id)
   //delete the authentication information from the database
   const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id)
 
-  if (authError) throw authError
+  if (authError)
+    throw new Error(
+      `Failed to delete user data from the database: ${authError.message}`,
+    )
 
   return true
 }
 
-//client logout process...
-//this process looks for the access tokens and the refresh tokens and deletes them..
-clientmodel.logout = async function (accessToken) {
-  //console log that the signout route has been hit and then run the signout process
-  console.log("========signout model has been hit=========")
-  //use the admin client rather to delete this
-  const { error } = await supabaseAdmin.auth.admin.signOut(accessToken)
-
-  if (error) {
-    console.log("There is an error in the logging out the user", error)
-    return false
-  }
-
-  return true
-}
 module.exports = clientmodel
