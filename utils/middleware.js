@@ -1,5 +1,6 @@
 const supabase = require("../database/supabaseClient")
 
+//redirects users to the shops after route after login
 function setPostLoginRedirect(req, res) {
   const currentURL = req.originalUrl
   const redirectURL = /^\/shops\/getshops?(?:[/?#]|$)/.test(currentURL)
@@ -15,6 +16,7 @@ function setPostLoginRedirect(req, res) {
   })
 }
 
+//check if the user has an active session before granting access to the desired route.
 async function requireAuth(req, res, next) {
   const token = req.cookies["sb-access-token"]
 
@@ -36,4 +38,24 @@ async function requireAuth(req, res, next) {
   req.owner = data.user
   next()
 }
-module.exports = { requireAuth }
+
+//check for authorization.. does the account type grant permission to this route..
+async function requireOwner(req, res, next) {
+  const { data: account, error: accountError } = await supabase
+    .from("shop_owners")
+    .select("role")
+    .eq("id", req.owner.id)
+    .maybeSingle()
+
+  if (accountError || !account) {
+    return res.status(403).json({ error: "Access denied" })
+  }
+
+  if (account.role !== "owner") {
+    return res.status(403).json({ error: "Access denied" })
+  }
+
+  next()
+}
+
+module.exports = { requireAuth, requireOwner }

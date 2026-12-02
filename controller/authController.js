@@ -18,7 +18,6 @@ async function googleLogin(req, res) {
       redirectTo: `${process.env.FRONTEND_URL}/api/auth/v1/callback`,
     },
   })
-
   if (error) {
     return res.status(400).json({
       error: error.message,
@@ -36,7 +35,6 @@ async function oauthCallback(req, res) {
   const { code, state, sb_flow_id } = req.query
 
   // Do not log cookies: they contain authentication secrets.
-
   if (!code) {
     return res.status(400).json({
       error: "Missing auth code",
@@ -66,13 +64,10 @@ async function oauthCallback(req, res) {
       .json({ error: "Authentication succeeded but no session was returned" })
   }
 
-  //else call the session function and then set the session cookie that is required
-  session.setSessionCookies(res, data.session)
-
-  //lookup owner in the database based on the id provided
+  // Find the signed-in user's application account and read its database role.
   const { data: existing, error: ownerError } = await supabase
     .from("shop_owners")
-    .select("id")
+    .select("id, role")
     .eq("id", data.user.id)
     .maybeSingle()
 
@@ -82,19 +77,24 @@ async function oauthCallback(req, res) {
     })
   }
 
-  //check if that user data exist before running this code to create a new user..
+  // New Google accounts are created as owners by default.
   if (!existing) {
     try {
-      //handles the signup controller
-      return await signup(data.user)
+      await signup(data.user)
     } catch (error) {
-      console.error(err)
       await authClient.auth.signOut()
-      return res.json({
-        message: "error with user signup process",
-      })
+      return res.status(500).json({ error: "Could not create account" })
     }
   }
+
+  // This is where an existing account's type is checked during Google login.
+  if (existing && existing.role !== "owner") {
+    await authClient.auth.signOut()
+    return res.status(403).json({ error: "This account has no supported role" })
+  }
+
+  // Only establish the app session after the database account/role check passes.
+  session.setSessionCookies(res, data.session)
 
   const redirectTarget = req.cookies["post-login-redirect"]
   res.clearCookie("post-login-redirect", { path: "/" })
@@ -126,7 +126,18 @@ async function getSession(req, res) {
     return res.status(401).json({ authenticated: false })
   }
 
-  return res.status(200).json({ authenticated: true })
+  const { data: account, error: accountError } = await supabase
+    .from("shop_owners")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle()
+
+  if (accountError || !account) {
+    session.clearSessionCookies(res)
+    return res.status(403).json({ authenticated: false })
+  }
+
+  return res.status(200).json({ authenticated: true, role: account.role })
 }
 
 async function logout(req, res) {
@@ -136,9 +147,17 @@ async function logout(req, res) {
 
   if (accessToken && refreshToken) {
     try {
-      const authClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
-        auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-      })
+      const authClient = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_KEY,
+        {
+          auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+            detectSessionInUrl: false,
+          },
+        },
+      )
       const { error: sessionError } = await authClient.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
@@ -157,7 +176,9 @@ async function logout(req, res) {
   session.clearSessionCookies(res)
   res.set("Cache-Control", "no-store")
   if (logoutError) {
-    return res.status(502).json({ error: "Could not revoke the authentication session" })
+    return res
+      .status(502)
+      .json({ error: "Could not revoke the authentication session" })
   }
   return res.status(204).end()
 }

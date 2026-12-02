@@ -5,6 +5,7 @@ create table shop_owners (
   id uuid primary key default gen_random_uuid(),
   email text unique not null,
   name text not null,
+  role text not null default 'owner' check (role in ('owner')),
   phone text,
   created_at timestamp default now()
 );

@@ -13,14 +13,15 @@ const routes = require("./routes/shoproutes")
 const serviceRoutes = require("./routes/serviceRoutes")
 const loginroutes = require("./routes/authRoutes")
 const ownerroutes = require("./routes/ownerRoutes")
+const serviceroutes = require("./routes/serviceRoutes")
 
 app.use(express.json())
 // // Parse HTML form submissions
-// app.use(express.urlencoded({ extended: true }))
+app.use(express.urlencoded({ extended: true }))
 
 app.use(cookieParser())
 
-// app.use(cors())
+app.use(cors())
 
 //start the application home page...
 app.get("/", async (req, res) => {
@@ -29,7 +30,8 @@ app.get("/", async (req, res) => {
 
 //start the first application routes to the shops
 app.use("/auth/", loginroutes)
-app.use("/shops", authenticate.requireAuth, routes, serviceRoutes)
+app.use("/shops", authenticate.requireAuth, authenticate.requireOwner, routes, serviceRoutes)
+app.use("/service", authenticate.requireAuth, authenticate.requireOwner, serviceroutes)
 app.use("/owner", ownerroutes)
 
 app.listen(port, () => {

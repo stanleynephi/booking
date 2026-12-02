@@ -145,10 +145,11 @@ shopmodel.getshopbyOwner_ID = async function (ownerID) {
   }
 }
 
-//delete individual shops data from the database
+//delete individual shops data from the database this model runs cascade so when a shop is deleted all related services are deleted from our database
 shopmodel.deleteShop = async function (id, ownerID) {
   try {
-    //delete the shop data from the database based on the shop id provided..
+    // The shop_id foreign keys use ON DELETE CASCADE, so removing this owned
+    // shop also removes its services and bookings in the same database delete.
     const { data, error } = await supabase
       .from("shops")
       .delete()

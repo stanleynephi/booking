@@ -1,7 +1,6 @@
 const supabase = require("../database/supabaseClient")
 
 async function shopIsOwnedBy(shopID, ownerID) {
-  console.log(shopID)
   const { data, error } = await supabase
     .from("shops")
     .select("id")
@@ -15,7 +14,8 @@ async function shopIsOwnedBy(shopID, ownerID) {
 }
 
 async function getServicesByShop(shopID, ownerID) {
-  //if there is an error validating who owns the shop
+  //check if the current shop belongs to the currently logged in user
+  //use the shop id to check the shop table and make sure the user id matches
   if (!(await shopIsOwnedBy(shopID, ownerID))) return null
 
   const { data, error } = await supabase
@@ -47,4 +47,47 @@ async function addServiceToShop(shopID, ownerID, service) {
   return data
 }
 
-module.exports = { getServicesByShop, addServiceToShop }
+//update the services information controller
+async function updateService(shopID, ownerID, serviceID, updates) {
+  if (!(await shopIsOwnedBy(shopID, ownerID))) return null
+
+  // Only allow service fields to be changed; shop_id must remain unchanged.
+  const serviceUpdates = {}
+  for (const field of ["name", "duration_minutes", "price"]) {
+    if (updates[field] !== undefined) serviceUpdates[field] = updates[field]
+  }
+
+  const { data, error } = await supabase
+    .from("services")
+    .update(serviceUpdates)
+    .eq("id", serviceID)
+    .eq("shop_id", shopID)
+    .select()
+    .maybeSingle()
+
+  if (error) throw new Error(`Failed to update shop service: ${error.message}`)
+  return data
+}
+
+//delete services controller
+async function deleteService(shopID, ownerID, serviceID) {
+  if (!(await shopIsOwnedBy(shopID, ownerID))) return null
+
+  const { data, error } = await supabase
+    .from("services")
+    .delete()
+    .eq("id", serviceID)
+    .eq("shop_id", shopID)
+    .select()
+    .maybeSingle()
+
+  if (error) throw new Error(`Failed to delete shop service: ${error.message}`)
+  return data
+}
+
+module.exports = {
+  getServicesByShop,
+  addServiceToShop,
+  updateService,
+  deleteService,
+}

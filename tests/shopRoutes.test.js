@@ -181,7 +181,7 @@ describe("shop routes", () => {
         .send(invalidShop)
 
       expect(res.status).toBe(400)
-      expect(res.body.errors[0].msg).toBe("name is required")
+      expect(res.body.errors[0].message).toBe("name is required")
       //the model should never be called when validation fails
       expect(shopModel.addnewshop).not.toHaveBeenCalled()
     })
@@ -196,7 +196,7 @@ describe("shop routes", () => {
         .send({ ...validShop, phone: "0201234567" })
 
       expect(res.status).toBe(400)
-      expect(res.body.errors[0].msg).toContain(
+      expect(res.body.errors[0].message).toContain(
         "phone must be a valid Ghana number",
       )
       expect(shopModel.addnewshop).not.toHaveBeenCalled()

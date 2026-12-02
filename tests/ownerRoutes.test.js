@@ -5,6 +5,7 @@ process.env.PORT = process.env.PORT || "2001"
 
 jest.mock("../database/supabaseClient", () => ({
   auth: { getUser: jest.fn() },
+  from: jest.fn(),
 }))
 jest.mock("../database/supabaseAdmin", () => ({ from: jest.fn() }))
 jest.mock("../utils/supabaseAuthClient", () => jest.fn())
@@ -15,6 +16,17 @@ const cookieParser = require("cookie-parser")
 const supabase = require("../database/supabaseClient")
 const ownerModel = require("../model/ownermodel")
 const ownerRoutes = require("../routes/ownerRoutes")
+
+function mockOwnerRole(role = "owner") {
+  const query = {
+    select: jest.fn(),
+    eq: jest.fn(),
+    maybeSingle: jest.fn().mockResolvedValue({ data: { role }, error: null }),
+  }
+  query.select.mockReturnValue(query)
+  query.eq.mockReturnValue(query)
+  supabase.from.mockReturnValue(query)
+}
 
 function buildApp() {
   const app = express()
@@ -78,6 +90,7 @@ describe("owner routes", () => {
 
   describe("GET /owner/profile", () => {
     it("returns 404 when the owner id is not in the database", async () => {
+      mockOwnerRole()
       supabase.auth.getUser.mockResolvedValue({
         data: { user: { id: "owner-1", email: "owner@example.com" } },
         error: null,
@@ -114,6 +127,7 @@ describe("owner routes", () => {
     })
 
     it("returns owner information when authenticated", async () => {
+      mockOwnerRole()
       const owner = [{ id: "owner-1", email: "owner@example.com" }]
       supabase.auth.getUser.mockResolvedValue({
         data: { user: { id: "owner-1", email: "owner@example.com" } },

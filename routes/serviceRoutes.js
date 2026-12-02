@@ -5,12 +5,38 @@ const validationRules = require("../utils/shopvalidation")
 
 const router = express.Router()
 
-router.get("/:shopId/services", controller.getShopServices)
+//get all the services based on the shop id
+router.get(
+  "/:shopId",
+  validationRules.serviceShopId(),
+  validationRules.validate,
+  controller.getShopServices,
+)
+
 router.post(
   "/:shopId/newservices",
+  validationRules.serviceShopId(),
   validationRules.createService(),
   validationRules.validate,
   error.handleError(controller.addShopService),
+)
+
+router.put(
+  "/:shopId/services/:serviceId",
+  validationRules.serviceShopId(),
+  validationRules.serviceId(),
+  validationRules.updateService(),
+  validationRules.validate,
+  error.handleError(controller.updateShopService),
+)
+
+router.delete(
+  "/:shopId/services/:serviceId",
+  validationRules.serviceShopId(),
+  validationRules.serviceId(),
+  validationRules.deleteService(),
+  validationRules.validate,
+  error.handleError(controller.deleteShopService),
 )
 
 module.exports = router

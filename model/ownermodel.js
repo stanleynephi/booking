@@ -29,10 +29,10 @@ clientmodel.userinformation = async function (id) {
 }
 
 //insert new user to the database model function
-clientmodel.newUser = async function ({ id, email, name }) {
+clientmodel.newUser = async function ({ id, email, name, role = "owner" }) {
   const { data, error } = await supabase
     .from("shop_owners")
-    .insert({ id, email, name })
+    .insert({ id, email, name, role })
     .select()
     .single()
 
