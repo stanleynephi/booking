@@ -30,8 +30,20 @@ app.get("/", async (req, res) => {
 
 //start the first application routes to the shops
 app.use("/auth/", loginroutes)
-app.use("/shops", authenticate.requireAuth, authenticate.requireOwner, routes, serviceRoutes)
-app.use("/service", authenticate.requireAuth, authenticate.requireOwner, serviceroutes)
+app.use(
+  "/shops",
+  authenticate.requireAuth,
+  authenticate.requireOwner,
+  routes,
+  serviceRoutes,
+)
+app.use(
+  "/service",
+  authenticate.requireAuth,
+  authenticate.requireOwner,
+  serviceroutes,
+)
+
 app.use("/owner", ownerroutes)
 
 app.listen(port, () => {

@@ -20,6 +20,9 @@ create table shops (
   logo_url text,
   location text,
   phone text,
+  opening_time time,
+  closing_time time,
+  working_days text[],
   created_at timestamp default now()
 );
 
@@ -36,6 +39,7 @@ create table bookings (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid references shops(id) on delete cascade,
   service_id uuid references services(id),
+  user_id uuid references shop_owners(id) on delete set null,
   customer_name text not null,
   customer_phone text not null,
   booking_date date not null,

@@ -28,6 +28,21 @@ clientmodel.userinformation = async function (id) {
   }
 }
 
+//Update an owner's profile, always scoped to the owner ID from the session.
+clientmodel.updateOwnerInformation = async function (id, updates) {
+  const { data, error } = await supabase
+    .from("shop_owners")
+    .update(updates)
+    .eq("id", id)
+    .select("id, email, name, phone, role, created_at")
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Failed to update owner profile: ${error.message}`)
+  }
+  return data
+}
+
 //insert new user to the database model function
 clientmodel.newUser = async function ({ id, email, name, role = "owner" }) {
   const { data, error } = await supabase

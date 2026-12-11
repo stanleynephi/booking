@@ -146,12 +146,12 @@ describe("shop routes", () => {
       phone: "+233201234567",
     }
 
-    it("returns 402 when no session cookie is present", async () => {
+    it("returns 401 when no session cookie is present", async () => {
       const res = await request(buildApp())
         .post("/shops/newshop")
         .send(validShop)
 
-      expect(res.status).toBe(402)
+      expect(res.status).toBe(401)
       expect(res.body.error).toBe("No session cookie found")
     })
 

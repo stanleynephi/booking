@@ -56,6 +56,43 @@ async function getuserInformation(req, res) {
   }
 }
 
+//Update the owner's editable profile fields.
+async function updateOwnerInformation(req, res) {
+  const ownerId = req.owner?.id
+  if (!ownerId) {
+    return res.status(401).json({ error: "Authenticated owner not found" })
+  }
+
+  const updates = {}
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "name")) {
+    if (typeof req.body.name !== "string" || !req.body.name.trim()) {
+      return res.status(400).json({ error: "Name must be a non-empty string" })
+    }
+    updates.name = req.body.name.trim()
+  }
+
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "phone")) {
+    if (req.body.phone !== null && typeof req.body.phone !== "string") {
+      return res.status(400).json({ error: "Phone must be a string or null" })
+    }
+    updates.phone = req.body.phone?.trim() || null
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: "Provide a name or phone to update" })
+  }
+
+  try {
+    const updatedOwner = await model.updateOwnerInformation(ownerId, updates)
+    if (!updatedOwner) {
+      return res.status(404).json({ error: "No user found under provided id" })
+    }
+    return res.status(200).json(updatedOwner)
+  } catch (error) {
+    return res.status(500).json({ error: "Failed to update owner profile" })
+  }
+}
+
 async function deleteUser(req, res) {
   try {
     //get the user id from the session
@@ -92,6 +129,7 @@ async function signup(user) {
 module.exports = {
   logout,
   getuserInformation,
+  updateOwnerInformation,
   deleteUser,
   signup,
 }

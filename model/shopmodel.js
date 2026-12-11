@@ -36,11 +36,7 @@ async function uniqueSlug(baseSlug, excludeShopID) {
 shopmodel.shopinformation = async function () {
   const { data, error } = await supabase.from("shops").select("*")
 
-  console.log("Supabase data:", data)
-  console.log("Supabase error:", error)
-
   if (error) {
-    console.error("Supabase error:", error.message)
     throw error
   }
 

@@ -115,6 +115,8 @@ async function oauthCallback(req, res) {
 
   return res.redirect(`${process.env.FRONTEND_URL}${safeRedirect}`)
 }
+
+//create the user sessions after login and then returns it for the frontend to use for the next request to the backend
 async function getSession(req, res) {
   res.set("Cache-Control", "no-store")
   const token = req.cookies?.["sb-access-token"]
@@ -137,6 +139,7 @@ async function getSession(req, res) {
     return res.status(403).json({ authenticated: false })
   }
 
+  //returns authentication status as well as account role to help with authentication and authorization
   return res.status(200).json({ authenticated: true, role: account.role })
 }
 

@@ -24,7 +24,7 @@ async function requireAuth(req, res, next) {
   //later change the return data into  json so that the frontend can use the data being passed.
   if (!token) {
     setPostLoginRedirect(req, res)
-    return res.status(402).json({
+    return res.status(401).json({
       error: "No session cookie found",
     })
   }

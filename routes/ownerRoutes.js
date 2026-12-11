@@ -2,7 +2,7 @@
 const express = require("express")
 const router = express.Router()
 const controller = require("../controller/ownerController")
-const googlecontroller = require("../controller/authController")
+const bookingController = require("../controller/bookingController")
 const authenticate = require("../utils/middleware")
 
 /**
@@ -28,11 +28,6 @@ function requireHandler(module, moduleName, handlerName) {
   return handler
 }
 
-const googleLogin = requireHandler(
-  googlecontroller,
-  "authController",
-  "googleLogin",
-)
 const getuserInformation = requireHandler(
   controller,
   "ownerController",
@@ -40,23 +35,32 @@ const getuserInformation = requireHandler(
 )
 const deleteUser = requireHandler(controller, "ownerController", "deleteUser")
 const logout = requireHandler(controller, "ownerController", "logout")
-const requireAuth = requireHandler(authenticate, "middleware", "requireAuth")
+const booking = requireHandler(
+  bookingController,
+  "bookingController",
+  "getBooking",
+)
 const requireOwner = requireHandler(authenticate, "middleware", "requireOwner")
 
 //router to sign up user.
 /**once the singup router is hit, the user should have the opportunity to be redirected to the
  *oauth where they can use their google account to signup
  */
-router.get("/signup", googleLogin)
 
 // Logout does not require a valid access token so expired sessions can be cleared.
 router.post("/logout", logout)
 
 //routes to get owner information
-router.get("/profile", requireAuth, requireOwner, getuserInformation)
+router.get("/profile/me", requireOwner, getuserInformation)
+
+//owner update
+router.put("/profile/update", requireOwner, controller.updateOwnerInformation)
 
 //delete owner data
-router.delete("/delete/user", requireAuth, requireOwner, deleteUser)
+router.delete("/profile/delete", requireOwner, deleteUser)
+
+//booking routes
+router.get("/bookings", booking)
 
 //export the data in this module
 module.exports = router

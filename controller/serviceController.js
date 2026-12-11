@@ -11,8 +11,6 @@ async function getShopServices(req, res) {
     if (services === null) {
       return res.status(404).json({ error: "Shop not found" })
     }
-    //console log the service infomation this is temp for development
-    console.log("This is the service you requested for", services)
     return res.status(200).json(services)
   } catch (error) {
     console.error("Failed to retrieve shop services:", error)

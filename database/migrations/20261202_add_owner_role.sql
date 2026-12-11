@@ -15,3 +15,4 @@ BEGIN
       ADD CONSTRAINT shop_owners_role_check CHECK (role IN ('owner'));
   END IF;
 END $$;
+

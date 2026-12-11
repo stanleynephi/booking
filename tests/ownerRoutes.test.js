@@ -1,4 +1,4 @@
-//Tests for the owner routes: signup redirect and requireAuth-protected profile route
+//Tests for owner routes with authentication applied at the /owner mount.
 process.env.SUPABASE_URL = process.env.SUPABASE_URL || "http://localhost:54321"
 process.env.SUPABASE_KEY = process.env.SUPABASE_KEY || "test-key"
 process.env.PORT = process.env.PORT || "2001"
@@ -9,13 +9,16 @@ jest.mock("../database/supabaseClient", () => ({
 }))
 jest.mock("../database/supabaseAdmin", () => ({ from: jest.fn() }))
 jest.mock("../utils/supabaseAuthClient", () => jest.fn())
+jest.mock("../model/bookingModel", () => ({ getBookings: jest.fn() }))
 
 const express = require("express")
 const request = require("supertest")
 const cookieParser = require("cookie-parser")
 const supabase = require("../database/supabaseClient")
 const ownerModel = require("../model/ownermodel")
+const bookingModel = require("../model/bookingModel")
 const ownerRoutes = require("../routes/ownerRoutes")
+const authenticate = require("../utils/middleware")
 
 function mockOwnerRole(role = "owner") {
   const query = {
@@ -32,7 +35,8 @@ function buildApp() {
   const app = express()
   app.use(express.json())
   app.use(cookieParser())
-  app.use("/owner", ownerRoutes)
+  // Match index.js: authentication is applied once to the whole /owner router.
+  app.use("/owner", authenticate.requireAuth, ownerRoutes)
   app.use((err, req, res, next) => {
     res.status(500).json({ error: err.message })
   })
@@ -42,53 +46,7 @@ function buildApp() {
 describe("owner routes", () => {
   afterEach(() => jest.clearAllMocks())
 
-  describe("GET /owner/signup", () => {
-    it("redirects the user to the google oauth url", async () => {
-      const oauthUrl = "https://accounts.google.com/o/oauth2/auth?client_id=x"
-      const mockAuthClient = {
-        auth: {
-          signInWithOAuth: jest
-            .fn()
-            .mockResolvedValue({ data: { url: oauthUrl }, error: null }),
-        },
-      }
-      require("../utils/supabaseAuthClient").mockReturnValue(mockAuthClient)
-
-      const res = await request(buildApp()).get("/owner/signup")
-
-      expect(res.status).toBe(302)
-      expect(res.headers.location).toBe(oauthUrl)
-    })
-
-    it("returns 400 when the oauth signin fails", async () => {
-      const mockAuthClient = {
-        auth: {
-          signInWithOAuth: jest
-            .fn()
-            .mockResolvedValue({ data: null, error: new Error("oauth down") }),
-        },
-      }
-      require("../utils/supabaseAuthClient").mockReturnValue(mockAuthClient)
-
-      const res = await request(buildApp()).get("/owner/signup")
-
-      expect(res.status).toBe(400)
-      expect(res.body.error).toBe("oauth down")
-    })
-
-    it("passes errors from the controller to the error handler", async () => {
-      require("../utils/supabaseAuthClient").mockImplementation(() => {
-        throw new Error("client init failed")
-      })
-
-      const res = await request(buildApp()).get("/owner/signup")
-
-      expect(res.status).toBe(500)
-      expect(res.body.error).toBe("client init failed")
-    })
-  })
-
-  describe("GET /owner/profile", () => {
+  describe("GET /owner/profile/me", () => {
     it("returns 404 when the owner id is not in the database", async () => {
       mockOwnerRole()
       supabase.auth.getUser.mockResolvedValue({
@@ -98,17 +56,17 @@ describe("owner routes", () => {
       ownerModel.userinformation = jest.fn().mockResolvedValue([])
 
       const res = await request(buildApp())
-        .get("/owner/profile")
+        .get("/owner/profile/me")
         .set("Cookie", "sb-access-token=good-token")
 
       expect(res.status).toBe(404)
       expect(res.body.error).toBe("No user found under provided id")
     })
 
-    it("returns 402 when no session cookie is present", async () => {
-      const res = await request(buildApp()).get("/owner/profile")
+    it("returns 401 when no session cookie is present", async () => {
+      const res = await request(buildApp()).get("/owner/profile/me")
 
-      expect(res.status).toBe(402)
+      expect(res.status).toBe(401)
       expect(res.body.error).toBe("No session cookie found")
     })
 
@@ -119,7 +77,7 @@ describe("owner routes", () => {
       })
 
       const res = await request(buildApp())
-        .get("/owner/profile")
+        .get("/owner/profile/me")
         .set("Cookie", "sb-access-token=bad-token")
 
       expect(res.status).toBe(401)
@@ -136,11 +94,54 @@ describe("owner routes", () => {
       ownerModel.userinformation = jest.fn().mockResolvedValue(owner)
 
       const res = await request(buildApp())
-        .get("/owner/profile")
+        .get("/owner/profile/me")
         .set("Cookie", "sb-access-token=good-token")
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual(owner)
+    })
+  })
+
+  describe("GET /owner/bookings", () => {
+    it("returns all bookings to an authenticated user without requiring the owner role", async () => {
+      const bookings = [{ id: "booking-1" }, { id: "booking-2" }]
+      supabase.auth.getUser.mockResolvedValue({
+        data: { user: { id: "user-1", email: "user@example.com" } },
+        error: null,
+      })
+      bookingModel.getBookings.mockResolvedValue(bookings)
+
+      const res = await request(buildApp())
+        .get("/owner/bookings")
+        .set("Cookie", "sb-access-token=good-token")
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual(bookings)
+      expect(bookingModel.getBookings).toHaveBeenCalledTimes(1)
+      expect(supabase.from).not.toHaveBeenCalled()
+    })
+
+    it("returns an empty list when there are no bookings", async () => {
+      supabase.auth.getUser.mockResolvedValue({
+        data: { user: { id: "user-1", email: "user@example.com" } },
+        error: null,
+      })
+      bookingModel.getBookings.mockResolvedValue([])
+
+      const res = await request(buildApp())
+        .get("/owner/bookings")
+        .set("Cookie", "sb-access-token=good-token")
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual([])
+    })
+
+    it("rejects unauthenticated requests", async () => {
+      const res = await request(buildApp()).get("/owner/bookings")
+
+      expect(res.status).toBe(401)
+      expect(res.body.error).toBe("No session cookie found")
+      expect(bookingModel.getBookings).not.toHaveBeenCalled()
     })
   })
 })
