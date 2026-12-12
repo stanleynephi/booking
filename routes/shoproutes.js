@@ -41,7 +41,5 @@ router.delete(
   error.handleError(controller.deleteShop),
 )
 
-//this route will allow shop owner to create shop openinig and closing hours and also allow them to update the shop opening and closing hours
-
 //export the router module to the index.js
 module.exports = router

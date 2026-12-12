@@ -1,5 +1,5 @@
 //controller to estabalish database connection and send data to and from the database
-const database = require("../database/supabaseClient")
+// const database = require("../database/supabaseClient")
 const model = require("../model/shopmodel")
 
 //function to get shops category from the database
@@ -43,7 +43,16 @@ async function addNewShop(req, res) {
     //get the owners id to be passed
     const owner_id = req.owner.id
     //get the infromation to be passed from the forms
-    const { name, category_id, description, location, phone } = req.body
+    const {
+      name,
+      category_id,
+      description,
+      location,
+      phone,
+      opening_time,
+      closing_time,
+      working_days,
+    } = req.body
     //put it together and then compile it to the shopData
     const shopData = {
       owner_id,
@@ -52,6 +61,9 @@ async function addNewShop(req, res) {
       description,
       location,
       phone,
+      opening_time,
+      closing_time,
+      working_days,
     }
     //send data to the database to be processed.
     const shop = await model.addnewshop(shopData)
@@ -60,10 +72,6 @@ async function addNewShop(req, res) {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message:
-        process.env.NODE_ENV === "production"
-          ? "Failed to add new shop"
-          : error.message,
       message: "Failed to add new shop",
     })
   }
@@ -80,6 +88,9 @@ async function updateShop(req, res) {
       "description",
       "location",
       "phone",
+      "opening_time",
+      "closing_time",
+      "working_days",
     ]
     const body =
       req.body && typeof req.body === "object" && !Array.isArray(req.body)

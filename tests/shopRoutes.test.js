@@ -144,6 +144,9 @@ describe("shop routes", () => {
       description: "A test shop",
       location: "Accra",
       phone: "+233201234567",
+      opening_time: "08:00",
+      closing_time: "18:00",
+      working_days: ["Monday", "Tuesday", "Wednesday"],
     }
 
     it("returns 401 when no session cookie is present", async () => {
@@ -198,6 +201,42 @@ describe("shop routes", () => {
       expect(res.status).toBe(400)
       expect(res.body.errors[0].message).toContain(
         "phone must be a valid Ghana number",
+      )
+      expect(shopModel.addnewshop).not.toHaveBeenCalled()
+    })
+
+    it("returns 400 when closing_time is not later than opening_time", async () => {
+      mockAuthAsOwner()
+      jest.spyOn(shopModel, "addnewshop")
+
+      const res = await request(buildApp())
+        .post("/shops/newshop")
+        .set("Cookie", "sb-access-token=good-token")
+        .send({
+          ...validShop,
+          opening_time: "18:00",
+          closing_time: "08:00",
+        })
+
+      expect(res.status).toBe(400)
+      expect(res.body.errors[0].message).toBe(
+        "closing_time must be later than opening_time",
+      )
+      expect(shopModel.addnewshop).not.toHaveBeenCalled()
+    })
+
+    it("returns 400 when working_days contains an invalid day", async () => {
+      mockAuthAsOwner()
+      jest.spyOn(shopModel, "addnewshop")
+
+      const res = await request(buildApp())
+        .post("/shops/newshop")
+        .set("Cookie", "sb-access-token=good-token")
+        .send({ ...validShop, working_days: ["Monday", "Funday"] })
+
+      expect(res.status).toBe(400)
+      expect(res.body.errors[0].message).toBe(
+        "working_days contains an invalid day",
       )
       expect(shopModel.addnewshop).not.toHaveBeenCalled()
     })

@@ -47,6 +47,52 @@ shopValidation.createShops = () => {
       .withMessage(
         "phone must be a valid Ghana number in the format +233XXXXXXXXX",
       ),
+
+    body("opening_time")
+      .notEmpty()
+      .withMessage("opening_time is required")
+      .bail()
+      .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .withMessage("opening_time must use HH:mm format"),
+
+    body("closing_time")
+      .notEmpty()
+      .withMessage("closing_time is required")
+      .bail()
+      .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .withMessage("closing_time must use HH:mm format")
+      .bail()
+      .custom((closingTime, { req }) => {
+        if (req.body.opening_time && closingTime <= req.body.opening_time) {
+          throw new Error("closing_time must be later than opening_time")
+        }
+        return true
+      }),
+
+    body("working_days")
+      .isArray({ min: 1 })
+      .withMessage("working_days must contain at least one day"),
+    body("working_days.*")
+      .isString()
+      .withMessage("working_days values must be text")
+      .bail()
+      .isIn([
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ])
+      .withMessage("working_days contains an invalid day"),
+    body("working_days")
+      .custom((days) => {
+        if (!Array.isArray(days) || new Set(days).size !== days.length) {
+          throw new Error("working_days cannot contain duplicate days")
+        }
+        return true
+      }),
   ]
   return [...rules, checkExact(rules, { locations: ["body"] })]
 }
@@ -150,6 +196,55 @@ shopValidation.updateShop = () => {
       .withMessage(
         "phone must be a valid Ghana number in the format +233XXXXXXXXX",
       ),
+
+    body("opening_time")
+      .optional()
+      .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .withMessage("opening_time must use HH:mm format"),
+
+    body("closing_time")
+      .optional()
+      .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .withMessage("closing_time must use HH:mm format")
+      .bail()
+      .custom((closingTime, { req }) => {
+        if (
+          req.body.opening_time &&
+          closingTime &&
+          closingTime <= req.body.opening_time
+        ) {
+          throw new Error("closing_time must be later than opening_time")
+        }
+        return true
+      }),
+
+    body("working_days")
+      .optional()
+      .isArray({ min: 1 })
+      .withMessage("working_days must contain at least one day"),
+    body("working_days.*")
+      .optional()
+      .isString()
+      .withMessage("working_days values must be text")
+      .bail()
+      .isIn([
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ])
+      .withMessage("working_days contains an invalid day"),
+    body("working_days")
+      .optional()
+      .custom((days) => {
+        if (!Array.isArray(days) || new Set(days).size !== days.length) {
+          throw new Error("working_days cannot contain duplicate days")
+        }
+        return true
+      }),
   ]
   return [...rules, checkExact(rules, { locations: ["body"] })]
 }

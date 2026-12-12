@@ -99,8 +99,17 @@ shopmodel.shopinformationID = async function (id) {
 shopmodel.addnewshop = async function (shopData) {
   try {
     //get the needed data and pass it to the database for it to be saved
-    const { owner_id, name, category_id, description, location, phone } =
-      shopData
+    const {
+      owner_id,
+      name,
+      category_id,
+      description,
+      location,
+      phone,
+      opening_time,
+      closing_time,
+      working_days,
+    } = shopData
     //create the slug based on the name given
     const baseSlug = slugify(name)
     const slug = await uniqueSlug(baseSlug)
@@ -108,7 +117,18 @@ shopmodel.addnewshop = async function (shopData) {
     const { data, error } = await supabase
       .from("shops")
       .insert([
-        { owner_id, slug, name, category_id, description, location, phone },
+        {
+          owner_id,
+          slug,
+          name,
+          category_id,
+          description,
+          location,
+          phone,
+          opening_time,
+          closing_time,
+          working_days,
+        },
       ])
       .select()
 
