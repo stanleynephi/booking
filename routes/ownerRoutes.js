@@ -35,11 +35,6 @@ const getuserInformation = requireHandler(
 )
 const deleteUser = requireHandler(controller, "ownerController", "deleteUser")
 const logout = requireHandler(controller, "ownerController", "logout")
-const booking = requireHandler(
-  bookingController,
-  "bookingController",
-  "getBooking",
-)
 const requireOwner = requireHandler(authenticate, "middleware", "requireOwner")
 
 //router to sign up user.
@@ -60,7 +55,14 @@ router.put("/profile/update", requireOwner, controller.updateOwnerInformation)
 router.delete("/profile/delete", requireOwner, deleteUser)
 
 //booking routes
-router.get("/bookings", booking)
+router.get("/bookings", requireOwner, bookingController.getBooking)
+
+//update the booking status from pending, confirmed, completed and cancelled
+/**check the account type before allowing the update. only shop owner can make these updates to shops that
+ * belongs to them
+ *
+ *
+ */
 
 //export the data in this module
 module.exports = router

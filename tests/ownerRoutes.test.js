@@ -103,10 +103,11 @@ describe("owner routes", () => {
   })
 
   describe("GET /owner/bookings", () => {
-    it("returns all bookings to an authenticated user without requiring the owner role", async () => {
+    it("returns bookings for shops owned by the authenticated owner", async () => {
       const bookings = [{ id: "booking-1" }, { id: "booking-2" }]
+      mockOwnerRole()
       supabase.auth.getUser.mockResolvedValue({
-        data: { user: { id: "user-1", email: "user@example.com" } },
+        data: { user: { id: "owner-1", email: "owner@example.com" } },
         error: null,
       })
       bookingModel.getBookings.mockResolvedValue(bookings)
@@ -117,13 +118,13 @@ describe("owner routes", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual(bookings)
-      expect(bookingModel.getBookings).toHaveBeenCalledTimes(1)
-      expect(supabase.from).not.toHaveBeenCalled()
+      expect(bookingModel.getBookings).toHaveBeenCalledWith("owner-1")
     })
 
     it("returns an empty list when there are no bookings", async () => {
+      mockOwnerRole()
       supabase.auth.getUser.mockResolvedValue({
-        data: { user: { id: "user-1", email: "user@example.com" } },
+        data: { user: { id: "owner-1", email: "owner@example.com" } },
         error: null,
       })
       bookingModel.getBookings.mockResolvedValue([])
@@ -134,6 +135,22 @@ describe("owner routes", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual([])
+    })
+
+    it("rejects authenticated users without the owner role", async () => {
+      mockOwnerRole("customer")
+      supabase.auth.getUser.mockResolvedValue({
+        data: { user: { id: "user-1", email: "user@example.com" } },
+        error: null,
+      })
+
+      const res = await request(buildApp())
+        .get("/owner/bookings")
+        .set("Cookie", "sb-access-token=good-token")
+
+      expect(res.status).toBe(403)
+      expect(res.body.error).toBe("Access denied")
+      expect(bookingModel.getBookings).not.toHaveBeenCalled()
     })
 
     it("rejects unauthenticated requests", async () => {

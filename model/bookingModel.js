@@ -2,19 +2,18 @@
 const supabase = require("../database/supabaseClient")
 const bookingModel = {}
 
-/** Get every booking. Call only from an admin-protected endpoint. */
-bookingModel.getBookings = async function () {
-  const { data, error } = await supabase.from("bookings").select("*")
+/** Get bookings for shops owned by the given owner. */
+bookingModel.getBookings = async function (ownerId) {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("*, shops:shops!inner(*), services:services(*)")
+    .eq("shops.owner_id", ownerId)
   if (error) {
     throw new Error(`Failed to retrieve bookings: ${error.message}`)
   }
 
   return data ?? []
 }
-
-/**model to get available bookings from the database... we will use the shop id
- * and then the clients id to check for bookings made by the clients
- */
 
 //export the booking model
 module.exports = bookingModel

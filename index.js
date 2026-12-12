@@ -44,7 +44,7 @@ app.use(
   serviceroutes,
 )
 
-app.use("/owner", ownerroutes)
+app.use("/owner", authenticate.requireAuth, ownerroutes)
 
 app.listen(port, () => {
   console.log(`Application is running on Port, ${port}`)
