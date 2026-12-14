@@ -37,7 +37,7 @@ function mockAuthAsOwner() {
 describe("shop routes", () => {
   afterEach(() => jest.clearAllMocks())
 
-  describe("PUT /shops/:id", () => {
+  describe("PATCH /shops/:id", () => {
     const shopId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
     it("updates an owned shop and returns the updated data", async () => {
@@ -46,7 +46,7 @@ describe("shop routes", () => {
       jest.spyOn(shopModel, "updateShop").mockResolvedValue(updatedShop)
 
       const res = await request(buildApp())
-        .put(`/shops/${shopId}`)
+        .patch(`/shops/${shopId}`)
         .set("Cookie", "sb-access-token=good-token")
         .send({ name: "Updated Shop" })
 
@@ -62,7 +62,7 @@ describe("shop routes", () => {
       jest.spyOn(shopModel, "updateShop").mockResolvedValue(null)
 
       const res = await request(buildApp())
-        .put(`/shops/${shopId}`)
+        .patch(`/shops/${shopId}`)
         .set("Cookie", "sb-access-token=good-token")
         .send({ description: "Updated description" })
 

@@ -1,4 +1,5 @@
 const supabase = require("../database/supabaseClient")
+const createUserSupabaseClient = require("../database/supabaseUserClient")
 
 //redirects users to the shops after route after login
 function setPostLoginRedirect(req, res) {
@@ -36,12 +37,13 @@ async function requireAuth(req, res, next) {
   }
 
   req.owner = data.user
+  req.supabase = createUserSupabaseClient(token)
   next()
 }
 
 //check for authorization.. does the account type grant permission to this route..
 async function requireOwner(req, res, next) {
-  const { data: account, error: accountError } = await supabase
+  const { data: account, error: accountError } = await req.supabase
     .from("shop_owners")
     .select("role")
     .eq("id", req.owner.id)

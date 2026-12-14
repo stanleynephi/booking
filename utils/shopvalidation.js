@@ -260,6 +260,25 @@ shopValidation.serviceShopId = () => [
     .withMessage("shop id must be a valid UUID"),
 ]
 
+shopValidation.bookingId = () => [
+  param("bookingId")
+    .isUUID("loose")
+    .withMessage("booking id must be a valid UUID"),
+]
+
+shopValidation.updateBookingStatus = () => {
+  const rules = [
+    body("status")
+      .isString()
+      .withMessage("status must be text")
+      .bail()
+      .isIn(["pending", "confirmed", "completed", "cancelled"])
+      .withMessage("status must be pending, confirmed, completed, or cancelled"),
+  ]
+
+  return [...rules, checkExact(rules, { locations: ["body"] })]
+}
+
 // Shared middleware — checks validation results and stops the request if any failed
 function validate(req, res, next) {
   const errors = validationResult(req)

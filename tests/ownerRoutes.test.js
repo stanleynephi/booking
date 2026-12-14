@@ -7,18 +7,24 @@ jest.mock("../database/supabaseClient", () => ({
   auth: { getUser: jest.fn() },
   from: jest.fn(),
 }))
+jest.mock("../database/supabaseUserClient", () => jest.fn())
 jest.mock("../database/supabaseAdmin", () => ({ from: jest.fn() }))
 jest.mock("../utils/supabaseAuthClient", () => jest.fn())
-jest.mock("../model/bookingModel", () => ({ getBookings: jest.fn() }))
+jest.mock("../model/bookingModel", () => ({
+  getBookings: jest.fn(),
+  updateBookingStatus: jest.fn(),
+}))
 
 const express = require("express")
 const request = require("supertest")
 const cookieParser = require("cookie-parser")
 const supabase = require("../database/supabaseClient")
+const createUserSupabaseClient = require("../database/supabaseUserClient")
 const ownerModel = require("../model/ownermodel")
 const bookingModel = require("../model/bookingModel")
 const ownerRoutes = require("../routes/ownerRoutes")
 const authenticate = require("../utils/middleware")
+let userSupabase
 
 function mockOwnerRole(role = "owner") {
   const query = {
@@ -28,7 +34,8 @@ function mockOwnerRole(role = "owner") {
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
-  supabase.from.mockReturnValue(query)
+  userSupabase = { from: jest.fn().mockReturnValue(query) }
+  createUserSupabaseClient.mockReturnValue(userSupabase)
 }
 
 function buildApp() {
@@ -118,7 +125,11 @@ describe("owner routes", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual(bookings)
-      expect(bookingModel.getBookings).toHaveBeenCalledWith("owner-1")
+      expect(bookingModel.getBookings).toHaveBeenCalledWith(
+        "owner-1",
+        userSupabase,
+      )
+      expect(createUserSupabaseClient).toHaveBeenCalledWith("good-token")
     })
 
     it("returns an empty list when there are no bookings", async () => {
@@ -159,6 +170,49 @@ describe("owner routes", () => {
       expect(res.status).toBe(401)
       expect(res.body.error).toBe("No session cookie found")
       expect(bookingModel.getBookings).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("PATCH /owner/bookings/:bookingId/status", () => {
+    const bookingId = "11111111-1111-4111-8111-111111111111"
+
+    it("updates status using the authenticated owner's Supabase client", async () => {
+      const booking = { id: bookingId, status: "confirmed" }
+      mockOwnerRole()
+      supabase.auth.getUser.mockResolvedValue({
+        data: { user: { id: "owner-1", email: "owner@example.com" } },
+        error: null,
+      })
+      bookingModel.updateBookingStatus.mockResolvedValue(booking)
+
+      const res = await request(buildApp())
+        .patch(`/owner/bookings/${bookingId}/status`)
+        .set("Cookie", "sb-access-token=good-token")
+        .send({ status: "confirmed" })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual(booking)
+      expect(bookingModel.updateBookingStatus).toHaveBeenCalledWith(
+        bookingId,
+        "confirmed",
+        userSupabase,
+      )
+    })
+
+    it("rejects unsupported booking statuses", async () => {
+      mockOwnerRole()
+      supabase.auth.getUser.mockResolvedValue({
+        data: { user: { id: "owner-1", email: "owner@example.com" } },
+        error: null,
+      })
+
+      const res = await request(buildApp())
+        .patch(`/owner/bookings/${bookingId}/status`)
+        .set("Cookie", "sb-access-token=good-token")
+        .send({ status: "invalid" })
+
+      expect(res.status).toBe(400)
+      expect(bookingModel.updateBookingStatus).not.toHaveBeenCalled()
     })
   })
 })

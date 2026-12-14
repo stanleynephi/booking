@@ -1,9 +1,16 @@
 const serviceModel = require("../model/serviceModel")
+const redis = require("../redis")
 
 //get shop services from the database based on the shop id
 //**first we need the shop id and then */
 async function getShopServices(req, res) {
   try {
+    /**before fetching shop data from the database, check the redis cache to see if the data exist. */
+    const cacheKey = `shop:${req.params.shopId}:services`
+    const cachedServices = await redis.get(cacheKey)
+    if (cachedServices) {
+      return res.status(200).json(JSON.parse(cachedServices))
+    }
     const services = await serviceModel.getServicesByShop(
       req.params.shopId,
       req.owner.id,
@@ -11,6 +18,8 @@ async function getShopServices(req, res) {
     if (services === null) {
       return res.status(404).json({ error: "Shop not found" })
     }
+    // Cache the services for 1 hour
+    await redis.set(cacheKey, 3600, JSON.stringify(services))
     return res.status(200).json(services)
   } catch (error) {
     console.error("Failed to retrieve shop services:", error)
