@@ -1,13 +1,6 @@
-jest.mock("../database/supabaseClient", () => ({
-  from: jest.fn(),
-}))
-
-const supabase = require("../database/supabaseClient")
 const bookingModel = require("../model/bookingModel")
 
 describe("bookingModel.getBookings", () => {
-  afterEach(() => jest.clearAllMocks())
-
   it("returns related bookings only for shops owned by the requested owner", async () => {
     const bookings = [
       {
@@ -20,9 +13,11 @@ describe("bookingModel.getBookings", () => {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockResolvedValue({ data: bookings, error: null }),
     }
-    supabase.from.mockReturnValue(query)
+    const supabase = { from: jest.fn().mockReturnValue(query) }
 
-    await expect(bookingModel.getBookings("owner-1")).resolves.toEqual(bookings)
+    await expect(
+      bookingModel.getBookings("owner-1", supabase),
+    ).resolves.toEqual(bookings)
 
     expect(supabase.from).toHaveBeenCalledWith("bookings")
     expect(query.select).toHaveBeenCalledWith(
@@ -38,10 +33,48 @@ describe("bookingModel.getBookings", () => {
         .fn()
         .mockResolvedValue({ data: null, error: { message: "query failed" } }),
     }
-    supabase.from.mockReturnValue(query)
+    const supabase = { from: jest.fn().mockReturnValue(query) }
 
-    await expect(bookingModel.getBookings("owner-1")).rejects.toThrow(
+    await expect(bookingModel.getBookings("owner-1", supabase)).rejects.toThrow(
       "Failed to retrieve bookings: query failed",
     )
+  })
+})
+
+describe("bookingModel.updateBookingStatus", () => {
+  it("updates the requested booking using the authenticated user's client", async () => {
+    const booking = { id: "booking-1", status: "confirmed" }
+    const query = {
+      update: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: booking, error: null }),
+    }
+    const supabase = { from: jest.fn().mockReturnValue(query) }
+
+    await expect(
+      bookingModel.updateBookingStatus("booking-1", "confirmed", supabase),
+    ).resolves.toEqual(booking)
+
+    expect(supabase.from).toHaveBeenCalledWith("bookings")
+    expect(query.update).toHaveBeenCalledWith({ status: "confirmed" })
+    expect(query.eq).toHaveBeenCalledWith("id", "booking-1")
+    expect(query.select).toHaveBeenCalledWith("id, status")
+  })
+
+  it("throws when updating the booking fails", async () => {
+    const query = {
+      update: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      maybeSingle: jest
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: "update failed" } }),
+    }
+    const supabase = { from: jest.fn().mockReturnValue(query) }
+
+    await expect(
+      bookingModel.updateBookingStatus("booking-1", "confirmed", supabase),
+    ).rejects.toThrow("Failed to update booking status: update failed")
   })
 })

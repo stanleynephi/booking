@@ -4,6 +4,7 @@ const router = express.Router()
 const controller = require("../controller/ownerController")
 const bookingController = require("../controller/bookingController")
 const authenticate = require("../utils/middleware")
+const validationRules = require("../utils/shopvalidation")
 
 /**
  * @typedef {import("express").RequestHandler} RequestHandler
@@ -49,20 +50,21 @@ router.post("/logout", logout)
 router.get("/profile/me", requireOwner, getuserInformation)
 
 //owner update
-router.put("/profile/update", requireOwner, controller.updateOwnerInformation)
+router.patch("/profile/update", requireOwner, controller.updateOwnerInformation)
 
 //delete owner data
 router.delete("/profile/delete", requireOwner, deleteUser)
 
 //booking routes
 router.get("/bookings", requireOwner, bookingController.getBooking)
-
-//update the booking status from pending, confirmed, completed and cancelled
-/**check the account type before allowing the update. only shop owner can make these updates to shops that
- * belongs to them
- *
- *
- */
+router.patch(
+  "/bookings/:bookingId/status",
+  requireOwner,
+  validationRules.bookingId(),
+  validationRules.updateBookingStatus(),
+  validationRules.validate,
+  bookingController.updateBookingStatus,
+)
 
 //export the data in this module
 module.exports = router

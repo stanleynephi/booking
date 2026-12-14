@@ -21,7 +21,7 @@ router.post(
   error.handleError(controller.addShopService),
 )
 
-router.put(
+router.patch(
   "/:shopId/services/:serviceId",
   validationRules.serviceShopId(),
   validationRules.serviceId(),

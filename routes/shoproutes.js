@@ -25,7 +25,7 @@ router.post(
 )
 
 // Update or delete a shop only when it belongs to the authenticated owner.
-router.put(
+router.patch(
   "/:id",
   validationRules.shopId(),
   validationRules.updateShop(),

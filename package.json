@@ -21,6 +21,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-validator": "^7.3.2",
+    "ioredis": "^6.2.0",
     "nodemon": "^3.1.14",
     "pg": "^8.22.0",
     "skills": "^1.5.21",
