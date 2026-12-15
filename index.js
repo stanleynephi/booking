@@ -9,7 +9,7 @@ const cookieParser = require("cookie-parser")
 const authenticate = require("./utils/middleware")
 
 //import the router and then test it
-const routes = require("./routes/shoproutes")
+const shoproutes = require("./routes/shoproutes")
 const serviceRoutes = require("./routes/serviceRoutes")
 const loginroutes = require("./routes/authRoutes")
 const ownerroutes = require("./routes/ownerRoutes")
@@ -34,7 +34,7 @@ app.use(
   "/shops",
   authenticate.requireAuth,
   authenticate.requireOwner,
-  routes,
+  shoproutes,
   serviceRoutes,
 )
 app.use(
